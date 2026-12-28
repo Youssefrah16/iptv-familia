@@ -1,0 +1,36 @@
+name: Actualizar Lista IPTV
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # Todos los días a las 04:00 UTC (05:00/06:00 España)
+  workflow_dispatch: # Permite lanzarlo manualmente desde GitHub cuando quieras
+
+permissions:
+  contents: write
+
+jobs:
+  update-playlist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generar y verificar lista IPTV
+        run: python build_iptv.py
+
+      - name: Commit y push si hay cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add iptv_familia.m3u8
+          if git diff --cached --quiet; then
+            echo "Sin cambios en la lista."
+          else
+            git commit -m "chore: actualizar lista IPTV verificada"
+            git push
+          fi
